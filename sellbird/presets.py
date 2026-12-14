@@ -1,7 +1,7 @@
 """Ready-made setups for one trade: `sellbird preset list` / `apply <name>`.
 
-A preset is a folder under ``presets/`` holding a ``sellbird.local.yaml``
-(the config Sellbird reads first) and, optionally, an ``email_rules.md``
+A preset is a folder under ``presets/`` holding a ``config.yaml``, copied to
+``sellbird.local.yaml`` (the config Sellbird reads first) and, optionally, an ``email_rules.md``
 (the Writer's house style, copied to ``skills/email_rules.md``). Applying one
 writes nothing over the user's own files unless they say ``--force``, and
 then keeps a dated copy of what it replaced. It never confirms a signal or
@@ -19,7 +19,8 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 
-CONFIG_NAME = "sellbird.local.yaml"
+CONFIG_NAME = "sellbird.local.yaml"   # what the home reads
+SOURCE_NAME = "config.yaml"           # in the preset (sellbird.local.yaml is gitignored)
 RULES_NAME = "email_rules.md"
 SIGNALS_NAME = "signals.txt"
 
@@ -38,14 +39,14 @@ def available() -> list[str]:
     root = presets_dir()
     if root is None:
         return []
-    return sorted(p.name for p in root.iterdir() if (p / CONFIG_NAME).is_file())
+    return sorted(p.name for p in root.iterdir() if (p / SOURCE_NAME).is_file())
 
 
 def describe(name: str) -> str:
     """The preset's first comment paragraph, as one line."""
     root = presets_dir()
     lines = []
-    for line in (root / name / CONFIG_NAME).read_text(encoding="utf-8").splitlines():
+    for line in (root / name / SOURCE_NAME).read_text(encoding="utf-8").splitlines():
         if not line.startswith("#"):
             break
         text = line.lstrip("#").strip()
@@ -93,7 +94,7 @@ def apply(name: str, *, force: bool = False, home=None) -> Applied:
         shutil.copy2(target, backup)
     if target.is_symlink():
         raise PresetError(f"{target} is a symbolic link; replace it by hand.")
-    shutil.copyfile(source / CONFIG_NAME, target)
+    shutil.copyfile(source / SOURCE_NAME, target)
     result = Applied(config=target, backup=backup)
 
     if (source / RULES_NAME).is_file():

@@ -1,0 +1,170 @@
+# Sellbird pour la rénovation intérieure haut de gamme.
+#
+# Installé par `sellbird preset apply renovation-haut-de-gamme`. Remplacez
+# tout ce qui est entre crochets [ ] par vos propres informations, puis
+# lancez `sellbird status`. Guide complet : docs/renovation-haut-de-gamme.md
+#
+# La logique : un rénovateur haut de gamme gagne rarement un client par un
+# e-mail à froid envoyé à un particulier (et en France, la prospection par
+# e-mail d'un particulier exige son accord préalable). Le travail arrive par
+# les PRESCRIPTEURS : architectes d'intérieur, architectes, agences
+# immobilières de prestige, hôtels, conciergeries, gestionnaires de
+# patrimoine. Sellbird les trouve, lit leur site et leur écrit.
+# Les particuliers, eux, arrivent par votre formulaire de contact
+# (section inbound plus bas) : Sellbird leur prépare une réponse.
+
+persona:
+  name: "[Votre prénom]"
+  company: "[Nom de votre entreprise]"
+  role: "Dirigeant"
+  email: "[votre adresse d'envoi, ex. prenom@votre-domaine-d-envoi.fr]"
+  linkedin: ""
+  tone: "sobre, précis, chaleureux, vouvoiement, jamais commercial"
+
+product:
+  name: "[Nom de votre entreprise]"
+  description: >-
+    Rénovation intérieure haut de gamme d'appartements et de maisons :
+    conception avec l'architecte, coordination de tous les corps d'état,
+    finitions sur mesure, un interlocuteur unique et un planning tenu.
+  pricing: "Sur devis, après visite."
+  key_benefits:
+    - "Un seul interlocuteur du premier rendez-vous à la réception des travaux"
+    - "Planning contractuel et chantier tenu propre, adapté aux immeubles de standing"
+    - "Artisans d'art et finitions sur mesure : menuiserie, pierre, marbre, staff, laiton"
+    - "Exécution fidèle aux plans de l'architecte ou du décorateur"
+    - "Garantie décennale et assurance dommages-ouvrage"
+  objection_responses:
+    "trop cher": "Je comprends. Nos devis sont détaillés poste par poste : on peut regarder ensemble où ajuster sans toucher à ce qui compte."
+    "nous avons déjà nos entreprises": "C'est normal. Beaucoup de nos partenaires nous gardent pour les chantiers où leurs équipes sont prises, ou pour un lot précis."
+    "pas de projet en ce moment": "Bien sûr. Je peux vous envoyer quelques photos de chantiers récents, pour le jour où un client vous demandera quelqu'un."
+    "pas intéressé": "Entendu, je ne vous écrirai plus. Bonne continuation."
+  offer:
+    # Ce que le premier e-mail propose : gratuit, utile, et que vous pouvez
+    # vraiment livrer. Choisissez celle qui convient le mieux à votre cible.
+    entry: "une estimation écrite et gratuite des travaux pour l'un de vos biens, sous 72 heures"
+    entry_ideas:
+      - "une estimation écrite et gratuite des travaux pour l'un de vos biens, sous 72 heures"
+      - "la visite d'un de nos chantiers en cours, dans votre quartier"
+      - "un dossier de 6 chantiers récents, avec budgets et délais réels"
+    goal: "book_call"
+    booking_method: "suggest_times"
+    booking_url: ""
+    meeting_duration: "20 minutes"
+    meeting_owner: "[Votre prénom]"
+
+icp:
+  # Chaque ligne est une recherche dans chaque ville. Sur la source gratuite
+  # (OpenStreetMap), Sellbird sait chercher : architecte d'intérieur,
+  # décorateur, architecte, agence immobilière, hôtel de luxe, conciergerie,
+  # syndic, gestion de patrimoine, notaire, cuisiniste, salle de bain,
+  # carrelage, parquet, luminaire, ébéniste, menuisier.
+  industries:
+    - "architecte d'intérieur"
+    - "agence immobilière"
+    - "hôtel de luxe"
+    - "conciergerie"
+  company_size: "1-50 personnes"
+  titles:
+    - "Fondateur"
+    - "Fondatrice"
+    - "Gérant"
+    - "Dirigeant"
+    - "Directeur d'agence"
+    - "Architecte d'intérieur"
+    - "Directeur général"
+    - "Directeur technique"
+  geography:
+    - "Paris"
+    # - "Neuilly-sur-Seine"
+    # - "Lyon"
+    # - "Bordeaux"
+    # - "Cannes"
+  # Centre et rayon (km) de chaque ville pour la recherche sur carte.
+  geo_coordinates:
+    "Paris": "48.8566,2.3522,8"
+    # "Neuilly-sur-Seine": "48.8846,2.2697,3"
+    # "Lyon": "45.7640,4.8357,10"
+    # "Bordeaux": "44.8378,-0.5792,10"
+    # "Cannes": "43.5528,7.0174,8"
+  # Un studio ou une agence qui recrute ces postes a des chantiers.
+  hiring_signals:
+    - "conducteur de travaux"
+    - "chef de projet travaux"
+    - "responsable travaux"
+    - "architecte d'intérieur"
+  # Avec une source payante (recherche Google), d'autres formulations.
+  keyword_variants:
+    "architecte d'intérieur": ["décorateur d'intérieur", "architecte intérieur"]
+    "agence immobilière": ["agence immobilière de prestige", "immobilier de luxe"]
+
+channels:
+  email:
+    enabled: true
+    provider: "gmail"          # gmail | microsoft | smtp
+    # Peu d'e-mails, très soignés : votre réputation passe avant le volume.
+    max_daily_sends: 25
+    require_approval: true      # chaque e-mail attend votre accord
+    # link_domains: ["votre-site.fr"]
+    send_to_risky: false
+    max_bounce_rate: 0.03
+    warmup:
+      start_date: ""            # AAAA-MM-JJ : jour où le préchauffage a commencé
+      min_days: 14
+      start_sends: 5
+      daily_increase: 2
+    # Heures de bureau du destinataire, du lundi au vendredi.
+    send_window:
+      start: "09:00"
+      end: "18:00"
+      weekdays_only: true
+      recipient_timezone: true
+    signature:
+      logo: ""                  # ex. "data/assets/logo.png" (100 Ko max)
+      width: 140
+      alt: ""
+      link: ""
+  linkedin:
+    enabled: false
+
+usage:
+  max_daily_claude_percent: 60
+  heartbeat_interval_minutes: 15
+  quiet_hours:
+    start: "21:00"
+    end: "07:30"
+    timezone: "Europe/Paris"
+
+compliance:
+  # Obligatoire : l'adresse postale de votre entreprise, ajoutée sous chaque
+  # premier e-mail (jamais sous les réponses).
+  postal_address: "[Raison sociale, adresse, code postal, ville]"
+  opt_out_line: "Si ce n'est pas pour vous, dites-le-moi simplement et je ne vous écrirai plus."
+  # Vos clients actuels, vos concurrents, vos partenaires déjà en place.
+  do_not_contact: []
+  # Vérifie, pour chaque nouvelle adresse, que la prospection est permise par
+  # la loi du pays du destinataire (en France : le CPCE et la CNIL ; en B2B,
+  # un e-mail lié à la profession du destinataire est permis sans accord
+  # préalable, à condition de pouvoir s'y opposer). 10 vérifications par jour
+  # sans clé ; `sellbird precleared-key` en obtient une gratuite.
+  precleared:
+    enabled: true
+    sender_country: "FR"
+    address_source: "published"   # adresses publiées sur le site de l'entreprise
+    prospect_country: "FR"
+
+writer:
+  # Les règles de rédaction en français (vouvoiement, ton haut de gamme).
+  email_rules: "skills/email_rules.md"
+  sequence_length: 3
+
+# Les demandes des particuliers arrivent par le formulaire de votre site :
+# indiquez l'adresse qui envoie les notifications du formulaire. Sellbird
+# prépare une première réponse, qui attend votre accord.
+inbound:
+  form_senders: []            # ex. ["formulaire@votre-site.fr"]
+
+# Être prévenu quand on parle de vous dans la presse ou sur le web.
+mentions:
+  sources: [news, web]
+  check_every_hours: 12

@@ -202,7 +202,7 @@ def test_the_preset_is_listed_and_its_config_loads():
     from sellbird import presets
     from sellbird.config import load_config
     assert "renovation-haut-de-gamme" in presets.available()
-    cfg = load_config(str(presets.presets_dir() / "renovation-haut-de-gamme" / "sellbird.local.yaml"))
+    cfg = load_config(str(presets.presets_dir() / "renovation-haut-de-gamme" / "config.yaml"))
     assert cfg.usage.quiet_hours.timezone == "Europe/Paris"
     assert cfg.channels.email.require_approval            # nothing goes out on its own
     assert cfg.compliance.precleared.sender_country == "FR"
