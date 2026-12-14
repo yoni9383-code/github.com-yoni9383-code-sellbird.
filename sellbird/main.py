@@ -565,6 +565,11 @@ def _needs_setup() -> bool:
         company = (config.get("persona") or {}).get("company", "")
         if company in ("Your Company", ""):
             return True
+        # A preset's blanks still in place ("[Nom de votre entreprise]").
+        from sellbird.gate import PLACEHOLDER_RE
+        persona = config.get("persona") or {}
+        if any(PLACEHOLDER_RE.search(str(persona.get(k) or "")) for k in ("name", "company")):
+            return True
     except Exception:
         return True
 

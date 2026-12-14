@@ -108,6 +108,25 @@ nearby searches for what I do" is a question they already care about.
 - A rank is a snapshot. Past about a month, say "recently" or re-check it
   before quoting a number.
 
+### Renovation-prescriber signal (RENOVATION_LISTINGS, HIGH_VALUE_LISTINGS, LUXURY_POSITIONING, PROJECT_PORTFOLIO)
+For anyone selling high-end renovation to the people who send them clients:
+estate agents, interior designers, architects, hotels.
+
+- **Properties needing works (RENOVATION_LISTINGS)**: the agent has a buyer
+  problem, not a renovation one. A buyer who can't cost the works negotiates
+  hard or walks away. Angle: a free written estimate of the works for one
+  listing, so their buyer signs. Name the listing only if the fact names it.
+- **High listing prices (HIGH_VALUE_LISTINGS)**: their buyers are your
+  clients. Quote the figure as "around", from their own site, and never
+  guess what their buyers want done.
+- **High-end wording (LUXURY_POSITIONING)**: match their register, quiet and
+  precise. Don't repeat their adjectives back to them; that reads as flattery.
+- **Their own projects page (PROJECT_PORTFOLIO)**: a designer or architect
+  is judged on finishes and on deadlines kept. Angle: a contractor who
+  delivers to their drawings, with a site they can visit. Never critique
+  their work.
+- **Bad**: "Your listings look dated." You haven't seen inside them.
+
 ## Which signal wins when there are several
 
 Rank by recency and actionability: **hiring > funding > tech-gap >

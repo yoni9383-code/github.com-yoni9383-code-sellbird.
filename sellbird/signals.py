@@ -370,6 +370,67 @@ SIGNAL_CATALOG: list[dict] = [
         "cost_note": "1 verification credit (free tiers available)",
         "confidence_floor": 0.0,
     },
+    # ── Renovation prescribers (sellbird.collectors.renovation) ──
+    {
+        "code": "LUXURY_POSITIONING",
+        "label": "Sells to the top of the market",
+        "description": (
+            "Their own site uses the words of the high end: 'haut de gamme', "
+            "'prestige', 'd'exception', 'sur mesure', 'luxury', 'bespoke' (value = "
+            "how many different ones, text = which). For anyone selling high-end "
+            "renovation, it tells a prestige agency, designer or hotel from a "
+            "high-street one before you write."
+        ),
+        "category": "profile",
+        "value_type": "num",
+        "collector": "profile",
+        "cost_note": "free (site HTML)",
+        "confidence_floor": 0.0,
+    },
+    {
+        "code": "RENOVATION_LISTINGS",
+        "label": "Lists properties that need works",
+        "description": (
+            "An estate agent's site offers properties as 'à rénover', 'travaux à "
+            "prévoir', 'to renovate' (value = how many mentions, on the homepage or "
+            "its listings page). Each of those sales has a buyer who needs works "
+            "costed before signing: the agent who can offer a renovator's estimate "
+            "sells faster."
+        ),
+        "category": "profile",
+        "value_type": "num",
+        "collector": "profile",
+        "cost_note": "free (site HTML, at most one more page)",
+        "confidence_floor": 0.0,
+    },
+    {
+        "code": "HIGH_VALUE_LISTINGS",
+        "label": "Highest listing price",
+        "description": (
+            "The highest property price their homepage or listings page shows "
+            "(value in the site's currency). Above a million, the buyers are the "
+            "clients of high-end renovation."
+        ),
+        "category": "profile",
+        "value_type": "num",
+        "collector": "profile",
+        "cost_note": "free (site HTML, at most one more page)",
+        "confidence_floor": 0.0,
+    },
+    {
+        "code": "PROJECT_PORTFOLIO",
+        "label": "Shows its own projects",
+        "description": (
+            "Their site links a page of their own work ('Réalisations', 'Projets', "
+            "'Portfolio'). An interior designer or architect with one runs projects, "
+            "and every project needs a contractor they trust."
+        ),
+        "category": "profile",
+        "value_type": "text",
+        "collector": "profile",
+        "cost_note": "free (site HTML)",
+        "confidence_floor": 0.0,
+    },
     {
         "code": "CONTACT_FORM_URL",
         "label": "Contact form available",

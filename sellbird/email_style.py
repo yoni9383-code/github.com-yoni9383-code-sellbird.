@@ -83,6 +83,16 @@ AI_TELLS = (
     # staged contrasts
     "it's not about", "it is not about", "isn't about", "this isn't just",
     "it's not just", "it isn't just", "not just a",
+    # French: the same tells, for operators who write in French
+    "j'espere que vous allez bien", "j'espère que vous allez bien",
+    "j'espere que ce message vous trouve", "j'espère que ce message vous trouve",
+    "je me permets de vous contacter", "je me permets de vous écrire",
+    "je me permets de vous ecrire", "je me permets de revenir vers vous",
+    "je reviens vers vous", "je fais suite à mon", "je fais suite a mon",
+    "je souhaitais vous contacter", "je voulais juste", "petite question",
+    "sans engagement de votre part", "révolutionner", "revolutionner",
+    "à la pointe de", "a la pointe de", "de manière fluide", "de maniere fluide",
+    "solution clé en main", "solution cle en main",
 )
 _TELL_RES = tuple(
     (phrase, re.compile(r"(?<![\w-])" + re.escape(phrase).replace("'", "['’]") + r"(?![\w-])"))

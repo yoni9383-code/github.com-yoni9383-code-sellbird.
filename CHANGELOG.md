@@ -9,14 +9,42 @@ minor versions can still change behaviour.
 
 ### Added
 
+- **High-end interior renovation preset.** `sellbird preset list` and
+  `sellbird preset apply renovation-haut-de-gamme` install a French setup for
+  a renovator who sells through prescribers (interior designers, architects,
+  estate agents, hotels, concierge services): config, French email rules and
+  the signals to confirm. Your own files are never replaced without
+  `--force`, which keeps a dated copy. Guide: docs/renovation-haut-de-gamme.md.
+- **OpenStreetMap finds renovation prescribers**, in French or English:
+  interior designers, architects, estate agents, 4 and 5 star hotels,
+  property managers, wealth advisers, notaries, kitchen and bathroom
+  showrooms, tiles, flooring, lighting, cabinet makers. Terms match with
+  accents dropped, and hotels can be filtered by stars.
+- **Four free renovation signals** read from a company's own site:
+  `LUXURY_POSITIONING`, `RENOVATION_LISTINGS` (properties "à rénover"),
+  `HIGH_VALUE_LISTINGS` and `PROJECT_PORTFOLIO`. What they find reaches the
+  Writer as facts, with a matching section in skills/signal_playbook.md.
+- **French AI tells** ("je me permets de vous contacter", "j'espère que vous
+  allez bien"...) are refused like the English ones.
+
 - **OpenStreetMap finds restaurants and cafes.** The free source had no
   food-and-drink categories, so an ICP of restaurants or cafes stopped with
   "OpenStreetMap has no category". `restaurant`, `cafe` and `coffee` now map
   to `amenity=restaurant` and `amenity=cafe`, along with the Turkish
   `restoran`, `lokanta`, `meyhane` (restaurants and bars) and `kafe`.
 
+### Security
+
+- **A browser pane the agent opened can't change keys, connect or resume an
+  inbox, raise its cap, or start a paid search.** The agent makes the pane's
+  sign-in code itself and could redeem it without a browser.
+- **The send gate refuses an email with a preset's blank left in**
+  ("[Votre prénom]"), and `sellbird run` asks for setup until they're filled.
+
 ### Fixed
 
+- **.env values with a space and "#" survive a save.** A password like
+  `pass #word` was written unquoted and read back as `pass`.
 - **An Overpass refusal is an error, not an empty market.** Overpass answers
   a ban or a runtime error (a query timeout, say) with a 200 and an `error` or
   `remark` instead of elements, and some mirrors answer with an HTML page. All

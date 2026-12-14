@@ -297,7 +297,9 @@ async def get_setup_status():
             cfg = yaml.safe_load(read_user_text(config_path))
             company = cfg.get("persona", {}).get("company", "")
             product = cfg.get("product", {}).get("name", "")
-            config_valid = company not in ("Your Company", "") and product not in ("Your Product", "")
+            from sellbird.gate import PLACEHOLDER_RE
+            config_valid = (company not in ("Your Company", "") and product not in ("Your Product", "")
+                            and not PLACEHOLDER_RE.search(f"{company} {product}"))
         except Exception:
             pass
     checks.append({

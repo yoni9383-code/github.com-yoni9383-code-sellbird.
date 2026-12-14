@@ -1306,6 +1306,42 @@ def cmd_social(args):
     print("  Sellbird posts nothing itself. See docs/social.md.\n")
 
 
+def cmd_preset(args):
+    """Ready-made setups for one trade (presets/)."""
+    from sellbird import presets
+    if args.preset_action == "list" or not args.name:
+        names = presets.available()
+        if not names:
+            print("\n  No presets found.\n")
+            return
+        print("\n  Presets:")
+        for name in names:
+            print(f"    {name}\n      {presets.describe(name)[:300]}")
+        print("\n  sellbird preset apply NAME\n")
+        return
+    try:
+        done = presets.apply(args.name, force=args.force)
+    except presets.PresetError as e:
+        print(f"\n  {e}\n")
+        sys.exit(1)
+    print(f"\n  Wrote {done.config}")
+    if done.backup:
+        print(f"  Your previous settings are kept in {done.backup}")
+    if done.rules and done.rules_kept:
+        print(f"  Kept your own {done.rules} (--force replaces it)")
+    elif done.rules:
+        print(f"  Wrote {done.rules}")
+    if done.blanks:
+        print("\n  Fill these in before anything is sent (the send gate refuses an email "
+              "that still carries one):")
+        for number, blank in done.blanks:
+            print(f"    line {number}: {blank}")
+    if done.signals:
+        print("\n  Then confirm the signals this preset reads (Sellbird collects nothing until you do):")
+        print(f"    sellbird signals --confirm {','.join(done.signals)}")
+    print()
+
+
 def cmd_recommended(args):
     """The service Sellbird recommends for each job, with its link."""
     from sellbird import recommended
@@ -1566,6 +1602,13 @@ def main():
     sub.add_argument("social_action", nargs="?", default="list", choices=["list", "on", "off", "approve", "skip"])
     sub.add_argument("target", nargs="?", default="", help="A playbook's key, or a post's id")
     sub.set_defaults(func=cmd_social)
+
+    sub = subparsers.add_parser("preset", help="Ready-made setups for one trade: list, apply NAME")
+    sub.add_argument("preset_action", nargs="?", default="list", choices=["list", "apply"])
+    sub.add_argument("name", nargs="?", default="")
+    sub.add_argument("--force", action="store_true",
+                     help="Replace your own sellbird.local.yaml (a dated copy is kept)")
+    sub.set_defaults(func=cmd_preset)
 
     sub = subparsers.add_parser("recommended", help="The service Sellbird recommends for each job, with its link")
     sub.set_defaults(func=cmd_recommended)

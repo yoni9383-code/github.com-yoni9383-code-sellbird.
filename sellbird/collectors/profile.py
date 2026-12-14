@@ -226,6 +226,10 @@ def _reads_like_title(text: str) -> bool:
              and not re.match(r"(?i)^[ld]['’]", w)]
     return len(lower) <= 2 and title_looks_like_role(text)
 
+# Signals read by ProfileCollector._renovation.
+RENOVATION_SIGNALS = ("LUXURY_POSITIONING", "RENOVATION_LISTINGS",
+                      "HIGH_VALUE_LISTINGS", "PROJECT_PORTFOLIO")
+
 DECISION_MAKER_TITLES = (
     "owner", "founder", "co-founder", "president", "ceo", "principal",
     "partner", "general manager", "operations manager", "practice manager",
@@ -235,7 +239,7 @@ DECISION_MAKER_TITLES = (
     # French (Québec), accents folded: propriétaire, président(e), PDG,
     # fondateur/fondatrice, directeur/directrice, gérant(e), associé(e).
     "proprietaire", "president", "pdg", "fondat", "directeur", "directrice",
-    "gerant", "associe",
+    "gerant", "associe", "dirigeant", "fondateur", "fondatrice", "co-gerant",
 )
 
 
@@ -253,7 +257,8 @@ ROLE_HINT = re.compile(
     r"estimat(?:eur|rice)|representante?|conseill(?:er|ere)|coordonnat(?:eur|rice)|contremaitre|"
     r"superviseure?|responsable|chargee?|ventes|comptable|administrat(?:eur|rice)|ingenieure?|"
     r"frigoriste|mecanicien(?:ne)?|installat(?:eur|rice)|repartit(?:eur|rice)|secretaire|"
-    r"receptionniste)\b", re.I)
+    r"receptionniste|dirigeante?|architecte|decorat(?:eur|rice)|designer|negociat(?:eur|rice)|"
+    r"agent immobilier|conseill(?:er|ere) immobili(?:er|ere)|chef de projet|conducteur de travaux)\b", re.I)
 
 
 def title_looks_like_role(text: str) -> bool:
@@ -1001,6 +1006,33 @@ class ProfileCollector:
             return ""
         return url
 
+    async def _renovation(self, site: str, home: str, domain: str, add) -> None:
+        from sellbird.collectors import renovation as rn
+        if self.wants("LUXURY_POSITIONING"):
+            terms = rn.luxury_terms(home)
+            add("LUXURY_POSITIONING", num=len(terms), text=", ".join(terms[:8]))
+        if self.wants("PROJECT_PORTFOLIO"):
+            link = rn.portfolio_link(home, site, domain)
+            if link:
+                add("PROJECT_PORTFOLIO", num=1, text=link[0], url=link[1])
+            else:
+                add("PROJECT_PORTFOLIO", num=0)
+        if not (self.wants("RENOVATION_LISTINGS") or self.wants("HIGH_VALUE_LISTINGS")):
+            return
+        # The homepage first; its listings page when the homepage shows none.
+        pages = [(site, home)]
+        if not rn.renovation_listings(home) and rn.max_listing_price(home) is None:
+            url, html = await self._first_present(site, rn.LISTING_PATHS)
+            if html:
+                pages.append((url, html))
+        counts = [(rn.renovation_listings(html), url) for url, html in pages]
+        prices = [(p, url) for url, html in pages for p in [rn.max_listing_price(html)] if p]
+        n, where = max(counts)
+        add("RENOVATION_LISTINGS", num=n, url=where if n else site)
+        if prices:
+            price, where = max(prices)
+            add("HIGH_VALUE_LISTINGS", num=price, text=rn.format_price(price), url=where)
+
     # ── individual detectors ──
 
     def detect_agency(self, html: str, domain: str) -> tuple[str, float, str] | None:
@@ -1235,6 +1267,13 @@ class ProfileCollector:
                 add("FUNDING_ROUND", num=1, text=funding_text(best), conf=best["conf"], url=where)
             else:
                 add("FUNDING_ROUND", num=0, url=site)
+
+        # High-end renovation prescribers (sellbird.collectors.renovation).
+        if any(self.wants(c) for c in RENOVATION_SIGNALS):
+            try:
+                await self._renovation(site, home, domain, add)
+            except Exception as e:
+                logger.info(f"profile: {domain} renovation signals unread: {type(e).__name__}: {e}")
 
         # Incumbent agency — the compounding signal
         agency = self.detect_agency(home, domain)

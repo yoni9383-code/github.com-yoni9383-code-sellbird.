@@ -48,6 +48,7 @@ async def site_facts(state, company_id: str) -> list[str]:
     except Exception:
         return []
     current = {r.get("signal_code"): r.get("value_num") for r in rows}
+    texts = {r.get("signal_code"): (r.get("value_text") or "") for r in rows}
 
     facts: list[str] = []
     if current.get("NO_SCHEMA_MARKUP") == 1:
@@ -66,4 +67,36 @@ async def site_facts(state, company_id: str) -> list[str]:
         facts.append(
             "  - Their robots.txt blocks AI crawlers, so AI search answers can't "
             "read their site")
+    facts.extend(renovation_facts(current, texts))
     return [HEADER] + facts if facts else []
+
+
+# Above this, a listing is the high end of the market.
+HIGH_VALUE_PRICE = 1_000_000
+
+
+def renovation_facts(current: dict, texts: dict) -> list[str]:
+    """Fact lines from the renovation-prescriber signals
+    (sellbird.collectors.renovation). Only what was found, never an absence."""
+    facts: list[str] = []
+    n = current.get("RENOVATION_LISTINGS")
+    if n is not None and n >= 1:
+        facts.append(
+            f"  - Their site offers properties described as needing works "
+            f"(\"à rénover\", \"travaux à prévoir\" or similar), {int(n)} mention(s): "
+            "their buyers need the works costed before they sign")
+    price = current.get("HIGH_VALUE_LISTINGS")
+    if price is not None and price >= HIGH_VALUE_PRICE:
+        shown = texts.get("HIGH_VALUE_LISTINGS") or f"{int(price):,}"
+        facts.append(f"  - The most expensive property their site shows is about {shown}")
+    lux = current.get("LUXURY_POSITIONING")
+    if lux is not None and lux >= 1 and texts.get("LUXURY_POSITIONING"):
+        facts.append(
+            "  - Their own site describes them in high-end terms: "
+            f"{texts['LUXURY_POSITIONING']}")
+    if current.get("PROJECT_PORTFOLIO") == 1:
+        page = texts.get("PROJECT_PORTFOLIO") or "projects"
+        facts.append(
+            f"  - Their site has a page of their own projects (\"{page}\"), so they "
+            "run projects that need contractors")
+    return facts

@@ -1022,6 +1022,13 @@ class TinyFish(DiscoveryProvider):
         return out
 
 
+def _fold(text: str) -> str:
+    """Lowercase with Latin accents dropped: "Hôtel" and "hotel" match."""
+    import unicodedata
+    decomposed = unicodedata.normalize("NFKD", str(text or "").lower())
+    return "".join(c for c in decomposed if not unicodedata.combining(c))
+
+
 class OpenStreetMap(DiscoveryProvider):
     """Genuinely free, no account, no key. Honest about what that costs you.
 
@@ -1090,6 +1097,64 @@ class OpenStreetMap(DiscoveryProvider):
 
     # A friendly term maps to the OSM tags that actually carry those businesses.
     TAG_MAP = {
+        # High-end interior renovation: the people who send a renovator work.
+        # Listed first because the match is a substring, in this order, on the
+        # term with accents dropped: "architecte d'interieur" must reach the
+        # interior designers before "architect" reaches the architects, and
+        # "hotel de luxe" the 4 and 5 star hotels before "hotel" reaches all.
+        # A tag may carry extra filters after ";" (an Overpass key~regex).
+        "architecte d'interieur": ['shop=interior_decoration', 'craft=interior_decorator'],
+        "architecte interieur": ['shop=interior_decoration', 'craft=interior_decorator'],
+        "interior design": ['shop=interior_decoration', 'craft=interior_decorator'],
+        "interior architect": ['shop=interior_decoration', 'craft=interior_decorator'],
+        "decorat": ['shop=interior_decoration', 'craft=interior_decorator'],
+        "architect": ['office=architect'],
+        "hotel de luxe": ['tourism=hotel;stars~^[45]'],
+        "hotel haut de gamme": ['tourism=hotel;stars~^[45]'],
+        "hotel 5": ['tourism=hotel;stars~^5'],
+        "hotel 4": ['tourism=hotel;stars~^4'],
+        "luxury hotel": ['tourism=hotel;stars~^[45]'],
+        "boutique hotel": ['tourism=hotel;stars~^[345]'],
+        "hotel": ['tourism=hotel'],
+        "chambre d'hote": ['tourism=guest_house'],
+        "guest house": ['tourism=guest_house'],
+        "agence immobili": ['office=estate_agent'],
+        "immobilier": ['office=estate_agent'],
+        "real estate": ['office=estate_agent'],
+        "estate agent": ['office=estate_agent'],
+        "realtor": ['office=estate_agent'],
+        "conciergerie": ['office=property_management'],
+        "gestion locative": ['office=property_management'],
+        "syndic": ['office=property_management'],
+        "property manag": ['office=property_management'],
+        "gestion de patrimoine": ['office=financial_advisor'],
+        "conseil en patrimoine": ['office=financial_advisor'],
+        "wealth": ['office=financial_advisor'],
+        "financial advis": ['office=financial_advisor'],
+        "notaire": ['office=notary'],
+        "notary": ['office=notary'],
+        "cuisin": ['shop=kitchen'],
+        "kitchen": ['shop=kitchen'],
+        "salle de bain": ['shop=bathroom_furnishing'],
+        "bathroom": ['shop=bathroom_furnishing'],
+        "carrel": ['shop=tiles'],
+        "tile": ['shop=tiles'],
+        "parquet": ['shop=flooring'],
+        "flooring": ['shop=flooring'],
+        "luminaire": ['shop=lighting'],
+        "lighting": ['shop=lighting'],
+        "rideau": ['shop=curtain'],
+        "curtain": ['shop=curtain'],
+        "galerie d'art": ['shop=art'],
+        "art gallery": ['shop=art'],
+        # Not "meuble": it is inside "immeuble".
+        "magasin de meubles": ['shop=furniture'],
+        "ameublement": ['shop=furniture'],
+        "furniture": ['shop=furniture'],
+        "ebenist": ['craft=cabinet_maker'],
+        "cabinet maker": ['craft=cabinet_maker'],
+        "menuis": ['craft=carpenter'],
+        "joiner": ['craft=carpenter'],
         "roof": ['craft=roofer', 'shop=roofing'],
         "plumb": ['craft=plumber'],
         "hvac": ['craft=hvac'],
@@ -1137,11 +1202,22 @@ class OpenStreetMap(DiscoveryProvider):
         database with plausible-looking junk is far worse than returning
         nothing.
         """
-        low = term.lower()
+        low = _fold(term).replace("’", "'")
         for needle, tags in self.TAG_MAP.items():
-            if needle in low:
+            if _fold(needle) in low:
                 return tags
         return []
+
+    @staticmethod
+    def _filters(tag: str) -> str:
+        """``k=v`` or ``k=v;k2~regex`` as Overpass filters: [k=v][k2~"regex"]."""
+        main, *extra = tag.split(";")
+        key, _, value = main.partition("=")
+        out = f"[{key}={value}]"
+        for clause in extra:
+            k, _, rx = clause.partition("~")
+            out += f'[{k}~"{rx}"]'
+        return out
 
     async def fetch(self, client, env, query):
         if not query.coordinate:
@@ -1157,8 +1233,8 @@ class OpenStreetMap(DiscoveryProvider):
         lat, lng, radius_km = (query.coordinate.split(",") + ["", "", ""])[:3]
         radius_m = int(float(radius_km or 25) * 1000)
         clauses = "".join(
-            f'node[{tag.split("=")[0]}={tag.split("=")[1]}](around:{radius_m},{lat},{lng});'
-            f'way[{tag.split("=")[0]}={tag.split("=")[1]}](around:{radius_m},{lat},{lng});'
+            f'node{self._filters(tag)}(around:{radius_m},{lat},{lng});'
+            f'way{self._filters(tag)}(around:{radius_m},{lat},{lng});'
             for tag in tags
         )
         body = (f"[out:json][timeout:{self.SERVER_TIMEOUT}];({clauses});"
@@ -1228,7 +1304,8 @@ class OpenStreetMap(DiscoveryProvider):
                 address=" ".join(x for x in (tags.get("addr:housenumber"),
                                              tags.get("addr:street")) if x),
                 location=city or query.location,
-                category=tags.get("craft") or tags.get("shop") or tags.get("office") or "",
+                category=(tags.get("craft") or tags.get("shop") or tags.get("office")
+                          or tags.get("tourism") or tags.get("amenity") or ""),
                 has_website=bool(site),
                 external_id=f"osm:{el.get('type')}/{el.get('id')}",
                 source_url=f"https://www.openstreetmap.org/{el.get('type')}/{el.get('id')}",

@@ -33,6 +33,11 @@ MAX_LINKS = 1
 
 EMAIL_RE = re.compile(r"^[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}$")
 MERGE_TAG_RE = re.compile(r"\{\{\s*\w+\s*\}\}|\{\s*\w+\s*\}(?!\})")
+# The blanks in a preset's config (presets/*/sellbird.local.yaml), left as
+# they were: they would sign or address an email with "[Votre prénom]".
+PLACEHOLDER_RE = re.compile(
+    r"\[(?:votre|vos|your|nom de|name of|raison sociale|company name)\b[^\]\n]{0,80}\]",
+    re.IGNORECASE)
 URL_RE = re.compile(r"https?://\S+", re.IGNORECASE)
 
 DELIVERABLE_STATUSES = {"verified", "risky"}
@@ -221,6 +226,11 @@ def pre_send_check(
     leftover = MERGE_TAG_RE.findall(subject + " " + body)
     if leftover:
         reasons.append(f"unrendered merge tags: {sorted(set(leftover))[:3]}")
+
+    # A preset's blank left unfilled ("[Votre prénom]", "[Raison sociale, ...]")
+    filler = PLACEHOLDER_RE.findall(subject + " " + body)
+    if filler:
+        reasons.append(f"unfilled placeholders: {sorted(set(filler))[:3]}")
 
     # Banned phrases (spam triggers + AI tells)
     lowered = (subject + " " + body).lower()

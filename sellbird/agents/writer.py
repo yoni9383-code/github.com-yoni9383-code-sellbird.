@@ -52,6 +52,8 @@ _SIGNAL_SECTIONS = (
     ("### Funding signal", ("raised", "funding", "seed", "series a", "series b", "y combinator", "accelerator")),
     ("### New-domain", ("new domain", "registered", "just launched", "new business")),
     ("### Search-rank signal", ("searched", "search", "came up", "ranks", "google", "maps", "local pack")),
+    ("### Renovation-prescriber signal", ("needing works", "à rénover", "most expensive property",
+                                          "high-end terms", "page of their own projects")),
 )
 
 
