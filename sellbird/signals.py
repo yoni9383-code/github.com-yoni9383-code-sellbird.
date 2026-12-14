@@ -376,7 +376,7 @@ SIGNAL_CATALOG: list[dict] = [
         "label": "Sells to the top of the market",
         "description": (
             "Their own site uses the words of the high end: 'haut de gamme', "
-            "'prestige', 'd'exception', 'sur mesure', 'luxury', 'bespoke' (value = "
+            "'prestige', 'd'exception', 'sur mesure', 'luxury', 'bespoke', 'יוקרתי' (value = "
             "how many different ones, text = which). For anyone selling high-end "
             "renovation, it tells a prestige agency, designer or hotel from a "
             "high-street one before you write."
@@ -392,7 +392,7 @@ SIGNAL_CATALOG: list[dict] = [
         "label": "Lists properties that need works",
         "description": (
             "An estate agent's site offers properties as 'à rénover', 'travaux à "
-            "prévoir', 'to renovate' (value = how many mentions, on the homepage or "
+            "prévoir', 'to renovate', 'לשיפוץ' (value = how many mentions, on the homepage or "
             "its listings page). Each of those sales has a buyer who needs works "
             "costed before signing: the agent who can offer a renovator's estimate "
             "sells faster."
@@ -415,6 +415,22 @@ SIGNAL_CATALOG: list[dict] = [
         "value_type": "num",
         "collector": "profile",
         "cost_note": "free (site HTML, at most one more page)",
+        "confidence_floor": 0.0,
+    },
+    {
+        "code": "FRENCH_SPEAKING",
+        "label": "Speaks French",
+        "description": (
+            "How French-speaking the business is, from its homepage: 2 = the site "
+            "itself is in French, 1 = it has a French version or says it speaks "
+            "French ('on parle français', 'דובר צרפתית'), 0 = neither (text = how, "
+            "and the site's main language). For reaching French speakers abroad "
+            "first, with writer.priority_signals, and writing to them in French."
+        ),
+        "category": "profile",
+        "value_type": "num",
+        "collector": "profile",
+        "cost_note": "free (site HTML)",
         "confidence_floor": 0.0,
     },
     {

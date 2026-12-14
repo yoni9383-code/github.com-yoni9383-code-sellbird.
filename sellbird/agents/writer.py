@@ -53,7 +53,8 @@ _SIGNAL_SECTIONS = (
     ("### New-domain", ("new domain", "registered", "just launched", "new business")),
     ("### Search-rank signal", ("searched", "search", "came up", "ranks", "google", "maps", "local pack")),
     ("### Renovation-prescriber signal", ("needing works", "à rénover", "most expensive property",
-                                          "high-end terms", "page of their own projects")),
+                                          "high-end terms", "page of their own projects",
+                                          "speak french", "website is in")),
 )
 
 
@@ -307,6 +308,11 @@ class Writer:
             if not prospects_with_email:
                 return
 
+        # writer.priority_signals: people whose company carries one of these
+        # signals are written for first (and their campaign group comes first),
+        # so a small daily cap goes to them before anyone else.
+        prospects_with_email = await self._by_priority(prospects_with_email)
+
         # Batch prospects into campaign groups (by industry/title for relevance)
         batches = self._group_prospects(prospects_with_email)
 
@@ -378,6 +384,30 @@ class Writer:
             return max(0, int(getattr(email, "min_write_score", 0) or 0))
         except (TypeError, ValueError):
             return 0
+
+    async def _by_priority(self, prospects: list) -> list:
+        """``prospects`` with those whose company has a writer.priority_signals
+        signal (latest value above 0) first, highest value and earliest-listed
+        signal first; the rest keep their order after them."""
+        codes = [str(c).strip().upper() for c in
+                 (getattr(getattr(self.config, "writer", None), "priority_signals", None) or [])
+                 if str(c).strip()]
+        lookup = getattr(self.state, "get_observations", None)
+        if not codes or lookup is None:
+            return prospects
+        ranks: dict[str, tuple] = {}
+        for p in prospects:
+            cid = getattr(p, "company_id", "")
+            if not cid or cid in ranks:
+                continue
+            try:
+                rows = await lookup(company_id=cid, latest_only=True, limit=500)
+            except Exception:
+                rows = []
+            current = {r.get("signal_code"): r.get("value_num") for r in rows}
+            ranks[cid] = next(((i, -float(current[c])) for i, c in enumerate(codes)
+                               if (current.get(c) or 0) > 0), (len(codes), 0.0))
+        return sorted(prospects, key=lambda p: ranks.get(getattr(p, "company_id", ""), (len(codes), 0.0)))
 
     def _require_tip(self) -> bool:
         """writer.require_tip, or False when the config has none."""

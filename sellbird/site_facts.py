@@ -71,6 +71,8 @@ async def site_facts(state, company_id: str) -> list[str]:
     return [HEADER] + facts if facts else []
 
 
+import re
+
 # Above this, a listing is the high end of the market.
 HIGH_VALUE_PRICE = 1_000_000
 
@@ -79,6 +81,15 @@ def renovation_facts(current: dict, texts: dict) -> list[str]:
     """Fact lines from the renovation-prescriber signals
     (sellbird.collectors.renovation). Only what was found, never an absence."""
     facts: list[str] = []
+    level = current.get("FRENCH_SPEAKING")
+    if level is not None:
+        how = texts.get("FRENCH_SPEAKING") or ""
+        lang = {"fr": "French", "he": "Hebrew", "en": "English"}.get(
+            (re.search(r"site: (\w+)", how) or [None, ""])[1], "")
+        if level >= 1:
+            facts.append(f"  - They speak French ({how.split(';')[0]}): write to them in French")
+        elif lang:
+            facts.append(f"  - Their website is in {lang} and shows no French: write in {lang}")
     n = current.get("RENOVATION_LISTINGS")
     if n is not None and n >= 1:
         facts.append(

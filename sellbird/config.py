@@ -170,7 +170,8 @@ class SendWindowConfig(BaseModel):
 
     start: str = "08:00"
     end: str = "17:00"
-    weekdays_only: bool = True     # Monday to Friday, in every country
+    weekdays_only: bool = True     # the recipient's working week: Monday to Friday,
+                                   # Sunday to Thursday in Israel (send_window.FRI_SAT_WEEKEND)
     recipient_timezone: bool = True
 
     @field_validator("start", "end", mode="before")
@@ -538,8 +539,18 @@ def _fold_accents(text: str) -> str:
 _HEBREW_CLICK_RE = re.compile(r"(?<!\w)ו?(?:לחצו|לחצי|לחץ\s+(?:כאן|על)|הקליקו|הקליקי|הקלק)(?!\w)")
 
 
+class IsraelConfig(BaseModel):
+    """Cold email to recipients in Israel (sellbird/israel.py): one email
+    only, "פרסומת" at the start of the subject, no Precleared check (it
+    doesn't cover Israel). On by default: a recipient in Israel is covered
+    by its law whoever sends."""
+    enabled: bool = True
+    subject_prefix: str = "פרסומת"
+
+
 class ComplianceConfig(BaseModel):
     precleared: PreclearedConfig = PreclearedConfig()
+    israel: IsraelConfig = IsraelConfig()
     # Added under every cold (sequence) email at send time; never to replies.
     # CAN-SPAM requires a postal address you receive mail at (a street
     # address, PO box or virtual mailbox) and a working way to opt out.
@@ -780,6 +791,10 @@ class WriterConfig(BaseModel):
     # the length, follow-ups to someone stop the moment they reply, book a
     # meeting or opt out. 1 means a first email and no follow-ups.
     sequence_length: int = Field(default=3, ge=1)
+    # Signal codes whose companies are written for first, in this order of
+    # importance (e.g. [FRENCH_SPEAKING] to reach French speakers abroad
+    # before anyone else). Only order changes: nobody is left out.
+    priority_signals: list[str] = []
 
     @field_validator("email_rules", mode="before")
     @classmethod

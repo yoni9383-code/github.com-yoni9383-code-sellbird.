@@ -24,6 +24,7 @@ from sellbird.config import (
 )
 from sellbird import extensions
 from sellbird.gate import autopilot_review, do_not_contact_match, pre_send_check
+from sellbird import israel
 from sellbird.send_hooks import NO_HEADERS_HOLD, SendCheck, SendHookError, extra_headers, first_verdict
 from sellbird.send_window import in_window, next_send_time, recipient_country, recipient_zone
 from sellbird.integrations.instantly import InstantlyClient
@@ -1016,6 +1017,19 @@ class Sender:
             needs_check = self.precleared is not None and item["kind"] == "sequence"
 
             prospect = await self.state.get_prospect(item["prospect_id"])
+            # Israel (compliance.israel): one cold email, labelled as an
+            # advertisement, and no Precleared check, which doesn't cover it.
+            if item["kind"] == "sequence" and await israel.applies(
+                    self.state, prospect, self.config, item["to_email"]):
+                if (item.get("step") or 1) > 1:
+                    await self.state.update_outbox_item(
+                        item["id"], status="cancelled", error=israel.ONE_EMAIL_REASON)
+                    continue
+                labelled = israel.prefixed(item["subject"], israel.settings(self.config).subject_prefix)
+                if labelled != item["subject"]:
+                    await self.state.update_outbox_item(item["id"], subject=labelled)
+                    item = {**dict(item), "subject": labelled}
+                needs_check = False
             blocked = await self._blocked(item, prospect, allow_risky)
             if blocked:
                 await self.state.update_outbox_item(

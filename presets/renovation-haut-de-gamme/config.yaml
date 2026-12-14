@@ -12,6 +12,11 @@
 # patrimoine. Sellbird les trouve, lit leur site et leur écrit.
 # Les particuliers, eux, arrivent par votre formulaire de contact
 # (section inbound plus bas) : Sellbird leur prépare une réponse.
+#
+# Deux zones : Paris, et en Israël le triangle Ashdod – Netanya – Jérusalem.
+# En Israël, les studios et agences francophones passent en premier
+# (signal FRENCH_SPEAKING) ; les israéliens ensuite, en hébreu ou en anglais.
+# La loi israélienne est plus stricte : lisez la section Israël du guide.
 
 persona:
   name: "[Votre prénom]"
@@ -76,6 +81,9 @@ icp:
     - "Directeur technique"
   geography:
     - "Paris"
+    # Tout le triangle, de Netanya à Ashdod en passant par Jérusalem :
+    # Tel Aviv, Herzliya, Ra'anana, Petah Tikva, Modi'in, Beit Shemesh...
+    - "Ashdod-Netanya-Jérusalem, Israël"
     # - "Neuilly-sur-Seine"
     # - "Lyon"
     # - "Bordeaux"
@@ -83,6 +91,10 @@ icp:
   # Centre et rayon (km) de chaque ville pour la recherche sur carte.
   geo_coordinates:
     "Paris": "48.8566,2.3522,8"
+    # Une zone de forme libre : "poly:" puis les coins (latitude longitude),
+    # séparés par des points-virgules. Ici : Netanya, l'est de Netanya,
+    # Jérusalem-Nord, Jérusalem-Sud, le sud d'Ashdod, Ashdod.
+    "Ashdod-Netanya-Jérusalem, Israël": "poly: 32.40 34.84; 32.33 34.97; 31.86 35.29; 31.71 35.24; 31.70 34.58; 31.82 34.62"
     # "Neuilly-sur-Seine": "48.8846,2.2697,3"
     # "Lyon": "45.7640,4.8357,10"
     # "Bordeaux": "44.8378,-0.5792,10"
@@ -113,7 +125,8 @@ channels:
       min_days: 14
       start_sends: 5
       daily_increase: 2
-    # Heures de bureau du destinataire, du lundi au vendredi.
+    # Heures de bureau du destinataire : du lundi au vendredi en France,
+    # du dimanche au jeudi en Israël (choisi d'après le pays du destinataire).
     send_window:
       start: "09:00"
       end: "18:00"
@@ -151,12 +164,22 @@ compliance:
     enabled: true
     sender_country: "FR"
     address_source: "published"   # adresses publiées sur le site de l'entreprise
-    prospect_country: "FR"
+    prospect_country: ""          # deux pays : décidé destinataire par destinataire
+  # Israël (loi sur les communications, art. 30A) : sans accord préalable,
+  # un seul e-mail, qui demande la permission d'écrire, et dont l'objet
+  # commence par « פרסומת » (publicité). Sellbird ajoute ce mot et annule
+  # les relances vers toute adresse en .il ou toute entreprise située en
+  # Israël. Faites valider par un avocat israélien avant le premier envoi.
+  israel:
+    enabled: true
+    subject_prefix: "פרסומת"
 
 writer:
   # Les règles de rédaction en français (vouvoiement, ton haut de gamme).
   email_rules: "skills/email_rules.md"
   sequence_length: 3
+  # Écrire d'abord aux entreprises qui parlent français (en Israël surtout).
+  priority_signals: [FRENCH_SPEAKING]
 
 # Les demandes des particuliers arrivent par le formulaire de votre site :
 # indiquez l'adresse qui envoie les notifications du formulaire. Sellbird

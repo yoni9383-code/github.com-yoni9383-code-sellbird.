@@ -386,6 +386,8 @@ class DiscoveryQuery:
     location: str = ""               # "Denver, CO"
     category: str = ""               # provider-native category slug, optional
     coordinate: str = ""             # "lat,lng,radius_km" for listings providers
+    polygon: str = ""                # "lat lng lat lng ..." (OpenStreetMap only); coordinate
+                                     # then holds the circle around it, for the others
     depth: int = 30                  # SERP depth; ignored by listings providers
     limit: int = 100                 # max records to take from one query
     preset: str = ""                 # PRESETS key that built it, if any
@@ -1109,6 +1111,22 @@ class OpenStreetMap(DiscoveryProvider):
         "interior architect": ['shop=interior_decoration', 'craft=interior_decorator'],
         "decorat": ['shop=interior_decoration', 'craft=interior_decorator'],
         "architect": ['office=architect'],
+        # Hebrew: interior architect / interior design before architect.
+        "אדריכלות פנים": ['shop=interior_decoration', 'craft=interior_decorator'],
+        "אדריכל פנים": ['shop=interior_decoration', 'craft=interior_decorator'],
+        "אדריכלית פנים": ['shop=interior_decoration', 'craft=interior_decorator'],
+        "עיצוב פנים": ['shop=interior_decoration', 'craft=interior_decorator'],
+        "מעצב פנים": ['shop=interior_decoration', 'craft=interior_decorator'],
+        "מעצבת פנים": ['shop=interior_decoration', 'craft=interior_decorator'],
+        "אדריכל": ['office=architect'],
+        "מלון בוטיק": ['tourism=hotel;stars~^[345]'],
+        "מלון יוקרה": ['tourism=hotel;stars~^[45]'],
+        "מלון": ['tourism=hotel'],
+        "תיווך": ['office=estate_agent'],
+        'נדל"ן': ['office=estate_agent'],
+        "נדלן": ['office=estate_agent'],
+        "ניהול נכסים": ['office=property_management'],
+        "מטבחים": ['shop=kitchen'],
         "hotel de luxe": ['tourism=hotel;stars~^[45]'],
         "hotel haut de gamme": ['tourism=hotel;stars~^[45]'],
         "hotel 5": ['tourism=hotel;stars~^5'],
@@ -1220,7 +1238,7 @@ class OpenStreetMap(DiscoveryProvider):
         return out
 
     async def fetch(self, client, env, query):
-        if not query.coordinate:
+        if not query.coordinate and not query.polygon:
             logger.warning("osm: no coordinate for %r — Overpass needs a "
                            "lat,lng,radius to search", query.keyword())
             return []
@@ -1230,11 +1248,14 @@ class OpenStreetMap(DiscoveryProvider):
                 f"OpenStreetMap has no category for {query.term!r}. It can only "
                 f"search mapped trades ({', '.join(sorted(self.TAG_MAP))}). Use a "
                 f"listings or SERP provider for this one.")
-        lat, lng, radius_km = (query.coordinate.split(",") + ["", "", ""])[:3]
-        radius_m = int(float(radius_km or 25) * 1000)
+        if query.polygon:
+            where = f'(poly:"{query.polygon}")'
+        else:
+            lat, lng, radius_km = (query.coordinate.split(",") + ["", "", ""])[:3]
+            radius_m = int(float(radius_km or 25) * 1000)
+            where = f"(around:{radius_m},{lat},{lng})"
         clauses = "".join(
-            f'node{self._filters(tag)}(around:{radius_m},{lat},{lng});'
-            f'way{self._filters(tag)}(around:{radius_m},{lat},{lng});'
+            f'node{self._filters(tag)}{where};way{self._filters(tag)}{where};'
             for tag in tags
         )
         body = (f"[out:json][timeout:{self.SERVER_TIMEOUT}];({clauses});"
@@ -1296,6 +1317,11 @@ class OpenStreetMap(DiscoveryProvider):
             site = tags.get("website") or tags.get("contact:website") or ""
             city = ", ".join(x for x in (tags.get("addr:city"),
                                          tags.get("addr:state")) if x)
+            # "Tel Aviv" alone can't be placed in a time zone or a country's
+            # rules: carry the searched area's country ("..., Israel").
+            country = query.location.rsplit(",", 1)[-1].strip() if "," in query.location else ""
+            if city and country and country.lower() not in city.lower():
+                city = f"{city}, {country}"
             out.append(Business(
                 name=name,
                 domain=normalize_domain(site),
@@ -1786,12 +1812,49 @@ def build_queries(config, cities: list[str] | None = None,
         places = cities if cities is not None else list(icp.geography) or [""]
     coords = getattr(icp, "geo_coordinates", {}) or {}
 
+    areas = {place: area_of(coords.get(place, "")) for place in places}
     return [
         DiscoveryQuery(term=term, location=place, depth=depth, limit=limit,
-                       coordinate=coords.get(place, ""), preset=preset if spec else "")
+                       coordinate=areas[place][0], polygon=areas[place][1],
+                       preset=preset if spec else "")
         for term in terms
         for place in places
     ]
+
+
+def area_of(value: str) -> tuple[str, str]:
+    """An ``icp.geo_coordinates`` value as (circle, polygon).
+
+    "lat,lng,radius_km" is a circle and no polygon. "poly: lat lng; lat lng;
+    ..." (three corners or more) is an area of any shape, such as the coast
+    between two cities and the hills behind them: OpenStreetMap searches
+    exactly inside it, and every other source gets the smallest circle
+    around it, centred on its middle. Anything unreadable is kept as given."""
+    value = (value or "").strip()
+    if not value.lower().startswith("poly:"):
+        return value, ""
+    points = []
+    for corner in re.split(r"[;|]", value[5:]):
+        nums = re.findall(r"-?\d+(?:\.\d+)?", corner)
+        if len(nums) != 2:
+            continue
+        lat, lng = float(nums[0]), float(nums[1])
+        if -90 <= lat <= 90 and -180 <= lng <= 180:
+            points.append((lat, lng))
+    if len(points) < 3:
+        return "", ""
+    lat0 = (min(p[0] for p in points) + max(p[0] for p in points)) / 2
+    lng0 = (min(p[1] for p in points) + max(p[1] for p in points)) / 2
+    radius = max(_km((lat0, lng0), p) for p in points)
+    circle = f"{lat0:.4f},{lng0:.4f},{math.ceil(radius)}"
+    return circle, " ".join(f"{lat:.5f} {lng:.5f}" for lat, lng in points)
+
+
+def _km(a: tuple[float, float], b: tuple[float, float]) -> float:
+    (lat1, lng1), (lat2, lng2) = (map(math.radians, a)), (map(math.radians, b))
+    h = (math.sin((lat2 - lat1) / 2) ** 2
+         + math.cos(lat1) * math.cos(lat2) * math.sin((lng2 - lng1) / 2) ** 2)
+    return 2 * 6371 * math.asin(math.sqrt(h))
 
 
 def estimate_cost(provider_key: str, queries: list[DiscoveryQuery]) -> float:

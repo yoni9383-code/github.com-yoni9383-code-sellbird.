@@ -24,6 +24,16 @@ minor versions can still change behaviour.
   `LUXURY_POSITIONING`, `RENOVATION_LISTINGS` (properties "à rénover"),
   `HIGH_VALUE_LISTINGS` and `PROJECT_PORTFOLIO`. What they find reaches the
   Writer as facts, with a matching section in skills/signal_playbook.md.
+- **Israel.** Search areas can be any shape (`"poly: lat lng; ..."` in
+  `icp.geo_coordinates`; the renovation preset covers the Ashdod, Netanya
+  and Jerusalem triangle). Sending follows a Sunday to Thursday week where
+  the weekend is Friday and Saturday. Hebrew sites are read (luxury and
+  renovation words, shekel prices, project pages) and OpenStreetMap takes
+  Hebrew search terms. A new free signal, `FRENCH_SPEAKING`, finds
+  French-speaking businesses, and `writer.priority_signals` writes to them
+  first, in French. `compliance.israel` (on by default) applies the
+  Communications Law to Israeli recipients: one cold email asking
+  permission, no follow-ups, and "פרסומת" at the start of the subject.
 - **French AI tells** ("je me permets de vous contacter", "j'espère que vous
   allez bien"...) are refused like the English ones.
 

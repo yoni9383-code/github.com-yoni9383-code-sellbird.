@@ -228,7 +228,7 @@ def _reads_like_title(text: str) -> bool:
 
 # Signals read by ProfileCollector._renovation.
 RENOVATION_SIGNALS = ("LUXURY_POSITIONING", "RENOVATION_LISTINGS",
-                      "HIGH_VALUE_LISTINGS", "PROJECT_PORTFOLIO")
+                      "HIGH_VALUE_LISTINGS", "PROJECT_PORTFOLIO", "FRENCH_SPEAKING")
 
 DECISION_MAKER_TITLES = (
     "owner", "founder", "co-founder", "president", "ceo", "principal",
@@ -1008,6 +1008,11 @@ class ProfileCollector:
 
     async def _renovation(self, site: str, home: str, domain: str, add) -> None:
         from sellbird.collectors import renovation as rn
+        if self.wants("FRENCH_SPEAKING"):
+            level, how = rn.french_speaking(home, site)
+            lang = rn.site_language(home)
+            text = "; ".join(x for x in (how, f"site: {lang}" if lang else "") if x)
+            add("FRENCH_SPEAKING", num=level, text=text)
         if self.wants("LUXURY_POSITIONING"):
             terms = rn.luxury_terms(home)
             add("LUXURY_POSITIONING", num=len(terms), text=", ".join(terms[:8]))

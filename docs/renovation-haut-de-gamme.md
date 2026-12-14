@@ -106,3 +106,47 @@ Dans `product.offer.entry` (une seule à la fois ; les autres sont dans
   (hôtels, conciergeries, gestion de patrimoine).
 
 Ne proposez que ce que vous pouvez livrer à chaque fois.
+
+## Israël : le triangle Ashdod – Netanya – Jérusalem
+
+Le modèle cherche aussi en Israël, dans toute la zone entre Netanya au
+nord, Ashdod au sud et Jérusalem à l'est (Tel Aviv, Herzliya, Ra'anana,
+Petah Tikva, Rishon LeZion, Modi'in, Beit Shemesh...). La zone est un
+polygone dans `icp.geo_coordinates` : `"poly: lat lng; lat lng; ..."`.
+Vous pouvez en déplacer les coins, ou en ajouter.
+
+- **Les francophones d'abord.** Le signal `FRENCH_SPEAKING` repère les
+  studios et agences qui parlent français : site en français, version
+  française du site, ou « on parle français » / « דובר צרפתית ». Avec
+  `writer.priority_signals: [FRENCH_SPEAKING]`, Sellbird leur écrit avant
+  les autres, et en français. Les israéliens viennent ensuite, en hébreu
+  ou en anglais selon leur site.
+- **Les sites en hébreu sont lus** : « יוקרתי », « לשיפוץ », « דורש
+  שיפוץ », les prix en shekels (₪, ש"ח, « 6.5 מיליון »), la page
+  « פרויקטים ». Les recherches sur la carte acceptent aussi l'hébreu
+  (« אדריכלות פנים », « מלון בוטיק », « תיווך »).
+- **La semaine israélienne** : les e-mails partent du dimanche au jeudi,
+  aux heures de bureau d'Israël.
+
+### La loi (à faire valider par un avocat israélien)
+
+La loi israélienne sur les communications (article 30A, dite « loi
+anti-spam ») exige l'accord préalable du destinataire, même entre
+professionnels. Elle permet une seule exception : un message à une
+entreprise pour lui demander si elle accepte de recevoir de la publicité.
+L'amende peut atteindre 1 000 ₪ par e-mail, sans avoir à prouver un
+préjudice. Sellbird applique donc, pour toute adresse en `.il` ou toute
+entreprise située en Israël :
+
+- **un seul e-mail** : les relances sont annulées ;
+- **« פרסומת: » au début de l'objet**, ajouté automatiquement ;
+- votre adresse et la phrase de désinscription en bas, comme en France.
+
+La vérification Precleared ne couvre pas Israël ; elle reste active pour
+la France. Ces règles se désactivent dans `compliance.israel` (`enabled:
+false`), mais seulement si un avocat vous dit que c'est sans risque.
+Quand quelqu'un répond « oui », il a donné son accord : la conversation
+peut continuer normalement.
+
+Conseil : utilisez une boîte d'envoi et un domaine distincts pour Israël,
+pour que la réputation de chaque pays reste séparée.

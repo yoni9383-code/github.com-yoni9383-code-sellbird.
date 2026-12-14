@@ -37,11 +37,26 @@ LUXURY_TERMS = (
     "sur mesure", "sur-mesure", "raffine", "raffinee", "savoir-faire", "artisanat d'art",
     "high-end", "high end", "luxury", "luxurious", "bespoke", "prestigious",
     "upscale", "premium", "five-star", "5 etoiles", "5*",
+    # Hebrew (prefixes such as ה, ו, ב, ל and endings are allowed: see _term_re)
+    "יוקרה", "יוקרתי", "פרימיום", "ברמה גבוהה", "רמת גימור גבוהה", "בהתאמה אישית",
+    "אקסקלוסיבי", "בוטיק",
 )
-_LUXURY_RES = tuple(
-    (term, re.compile(r"(?<![\w-])" + re.escape(term).replace("'", "['’]") + r"(?![\w-])"))
-    for term in LUXURY_TERMS
-)
+_HEBREW = re.compile(r"[\u0590-\u05ff]")
+# One-letter Hebrew prefixes (and, the, in, to, from, that, as) glue onto words.
+_HE_PREFIX = "[ובהלמשכ]{0,2}"
+
+
+def _term_re(term: str) -> str:
+    """A term as a pattern on its own word: "luxe" never matches inside
+    "luxembourg". A Hebrew term may carry prefixes and any ending
+    ("והיוקרתיים" is "יוקרתי")."""
+    body = re.escape(term).replace("'", "['’]")
+    if _HEBREW.search(term):
+        return r"(?<![\w-])" + _HE_PREFIX + body
+    return r"(?<![\w-])" + body + r"(?![\w-])"
+
+
+_LUXURY_RES = tuple((term, re.compile(_term_re(term))) for term in LUXURY_TERMS)
 # "5*" ends in a non-word character, so it needs its own boundary.
 _LUXURY_RES = tuple((t, re.compile(r"(?<![\w*])5\*(?!\w)") if t == "5*" else rx)
                     for t, rx in _LUXURY_RES)
@@ -54,15 +69,19 @@ RENOVATION_PHRASES = (
     "to renovate", "needs renovation", "in need of renovation", "requires renovation",
     "needs updating", "in need of modernisation", "in need of modernization",
     "renovation project", "fixer-upper", "fixer upper", "refurbishment project",
+    # Hebrew: "to renovate", "needs renovation", "potential to add value"
+    "לשיפוץ", "דורש שיפוץ", "דורשת שיפוץ", "טעון שיפוץ", "טעונה שיפוץ",
+    "מצריך שיפוץ", "מצריכה שיפוץ", "זקוק לשיפוץ", "זקוקה לשיפוץ", "פוטנציאל להשבחה",
 )
-_RENOVATION_RE = re.compile(
-    r"(?<![\w-])(?:" + "|".join(re.escape(p) for p in RENOVATION_PHRASES) + r")(?![\w-])")
+_RENOVATION_RE = re.compile("|".join(
+    f"(?:{_term_re(p)})" for p in sorted(RENOVATION_PHRASES, key=len, reverse=True)))
 
 # The link text of a page showing a designer's or architect's own work.
 PORTFOLIO_ANCHORS = (
     "realisations", "nos realisations", "projets", "nos projets", "portfolio",
     "references", "nos references", "chantiers", "nos chantiers", "galerie",
     "our work", "projects", "our projects", "case studies", "gallery",
+    "פרויקטים", "פרוייקטים", "הפרויקטים שלנו", "תיק עבודות", "עבודות", "העבודות שלנו", "גלריה",
 )
 _PORTFOLIO_SEGMENTS = {"realisations", "realisation", "projets", "projet", "portfolio",
                        "references", "chantiers", "projects", "our-work", "work",
@@ -111,8 +130,8 @@ def renovation_listings(html: str) -> int:
 # A price: digits grouped by spaces, dots, commas or thin spaces, or a short
 # number with "M"/"million", next to a currency sign or word.
 _NUM = r"\d{1,3}(?:[ .,']\d{3})+|\d+(?:[.,]\d+)?"
-_CUR = r"(?:€|eur(?:os?)?\b|£|\$|chf\b|fcfa\b)"
-_MULT = r"(?:\s?(?:m|mio|million|millions|mn)\b)"
+_CUR = r"(?:€|eur(?:os?)?\b|£|\$|chf\b|fcfa\b|₪|ש[\"״]?ח|nis\b|ils\b)"
+_MULT = r"(?:\s?(?:m|mio|million|millions|mn|מיליון|מליון)(?![\w]))"
 _PRICE_RES = (
     re.compile(rf"(?P<num>{_NUM})(?P<mult>{_MULT})?\s?{_CUR}"),          # 1 250 000 € / 2,5 M€
     re.compile(rf"{_CUR}\s?(?P<num>{_NUM})(?P<mult>{_MULT})?"),          # €1,250,000 / €2.5m
@@ -174,3 +193,52 @@ def format_price(value: float) -> str:
     if value >= 1_000_000:
         return f"{value / 1_000_000:.2f}".rstrip("0").rstrip(".").replace(".", ",") + " M€"
     return f"{int(value):,}".replace(",", " ") + " €"
+
+
+# ── French speakers (abroad, or anywhere) ──
+
+FRENCH_SPOKEN = (
+    "on parle francais", "nous parlons francais", "parlons francais", "parle francais",
+    "francophone", "francophones", "french speaking", "french-speaking",
+    "we speak french", "service en francais", "accompagnement en francais",
+    "דובר צרפתית", "דוברת צרפתית", "דוברי צרפתית", "בצרפתית",
+)
+_SPOKEN_RE = re.compile("|".join(f"(?:{_term_re(p)})" for p in FRENCH_SPOKEN))
+_FR_WORDS = re.compile(r"(?<![\w'])(?:le|la|les|des|du|et|vous|nous|pour|avec|est|une|sur|dans|votre|nos)(?![\w'])")
+_EN_WORDS = re.compile(r"(?<![\w'])(?:the|and|you|we|for|with|is|our|your|in|of|to)(?![\w'])")
+
+
+def site_language(html: str) -> str:
+    """"fr", "he", "en" or "" for the page's main language: its own
+    <html lang>, else what the visible text is mostly written in."""
+    m = re.search(r"(?is)<html\b[^>]*\blang\s*=\s*[\"']?([a-z]{2})", html or "")
+    if m:
+        return m.group(1).lower()
+    text = page_text(html)
+    if not text:
+        return ""
+    hebrew = len(_HEBREW.findall(text))
+    latin = len(re.findall(r"[a-z]", text))
+    if hebrew > latin:
+        return "he"
+    fr, en = len(_FR_WORDS.findall(text)), len(_EN_WORDS.findall(text))
+    if fr == en == 0:
+        return ""
+    return "fr" if fr > en else "en"
+
+
+def french_speaking(html: str, base_url: str = "") -> tuple[int, str]:
+    """How French-speaking a business is, from its homepage: 2 when the site
+    itself is in French, 1 when it has a French version or says it speaks
+    French, else 0; with how it was seen."""
+    lang = site_language(html)
+    if lang == "fr":
+        return 2, "site en français"
+    raw = html or ""
+    if re.search(r'(?is)hreflang\s*=\s*["\']?fr', raw) or re.search(
+            r'(?is)<a\b[^>]*href=["\'][^"\']*/fr(?:[/-]|["\'])', raw) or re.search(
+            r"(?is)<a\b[^>]*>\s*(?:fran[cç]ais|fr)\s*</a>", raw):
+        return 1, "version française du site"
+    if _SPOKEN_RE.search(page_text(raw)):
+        return 1, "dit parler français"
+    return 0, ""
