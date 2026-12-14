@@ -11,10 +11,8 @@ import re
 import secrets
 import shutil
 import signal
-import stat
 import subprocess
 import sys
-import tempfile
 import time
 import uuid
 from collections.abc import Sequence
@@ -154,14 +152,8 @@ def _mask_key(key: str) -> str:
 
 def _read_env_file() -> dict[str, str]:
     """Read .env file and return as dict."""
-    env_vars = {}
-    if ENV_FILE.exists():
-        for line in read_user_text(ENV_FILE).splitlines():
-            line = line.strip()
-            if line and not line.startswith("#") and "=" in line:
-                key, _, value = line.partition("=")
-                env_vars[key.strip()] = value.strip()
-    return env_vars
+    from sellbird.textio import read_env_values
+    return read_env_values(ENV_FILE)
 
 
 def _env_key(line: str) -> str:
@@ -184,40 +176,8 @@ def _write_env_file(updates: dict[str, str]):
     result is owner-only (0600 on POSIX) whether .env existed or not. A
     symlinked .env is refused rather than replaced or followed.
     """
-    if ENV_FILE.is_symlink():
-        raise OSError(f"{ENV_FILE} is a symbolic link; edit it by hand.")
-    if ENV_FILE.exists() and not ENV_FILE.is_file():
-        raise OSError(f"{ENV_FILE} is not a regular file.")
-    lines = (read_user_text(ENV_FILE).splitlines()
-             if ENV_FILE.exists() else [])
-
-    out, written = [], set()
-    for line in lines:
-        key = _env_key(line)
-        if key in updates:
-            if key in written:
-                continue  # a later duplicate would override the new value
-            out.append(f"{key}={updates[key]}")
-            written.add(key)
-        else:
-            out.append(line)
-    out += [f"{k}={v}" for k, v in updates.items() if k not in written]
-
-    fd, tmp = tempfile.mkstemp(prefix=".env.", suffix=".tmp", dir=str(ENV_FILE.parent))
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as f:
-            if os.name != "nt":
-                os.fchmod(f.fileno(), stat.S_IRUSR | stat.S_IWUSR)
-            f.write("\n".join(out) + "\n")
-            f.flush()
-            os.fsync(f.fileno())
-        os.replace(tmp, ENV_FILE)
-    except BaseException:
-        try:
-            os.unlink(tmp)
-        except FileNotFoundError:
-            pass
-        raise
+    from sellbird.textio import write_env_file
+    write_env_file(ENV_FILE, updates)
     load_dotenv(str(ENV_FILE), override=True)
 
 
@@ -702,7 +662,8 @@ async def save_env_settings(request: Request):
                 if len(value) > 4096 or "\x00" in value:
                     return JSONResponse({"success": False, "message": f"{key} is invalid."},
                                         status_code=400)
-                # Strip newlines so a crafted value can't inject extra .env entries
+                # Strip newlines so a crafted value can't inject extra .env entries.
+                # Inner spaces and '#' are kept: _write_env_file quotes the value.
                 updates[key] = value.replace("\n", " ").replace("\r", " ").strip()
         if updates:
             try:

@@ -7,7 +7,11 @@ Windows tool, may not be UTF-8: those are still read, with a warning.
 
 import locale
 import logging
+import os
+import re
+import stat
 import sys
+import tempfile
 from pathlib import Path
 
 logger = logging.getLogger("sellbird.textio")
@@ -46,3 +50,87 @@ def utf8_stdio(*streams):
             stream.reconfigure(encoding="utf-8", errors=errors)
         except (AttributeError, ValueError, OSError):
             pass  # not a reconfigurable text stream (tests, embedded use)
+
+
+_ENV_PLAIN = re.compile(r"[A-Za-z0-9_.:/@+=,-]*")
+
+
+def env_quote(value: str) -> str:
+    """A value as it must be written in .env so python-dotenv reads it back
+    unchanged. Unquoted, ``pass #word`` loses everything from `` #`` (read as a
+    comment), and surrounding quotes or spaces vanish; single quotes keep
+    the value literal (only ``\\`` and ``'`` are escaped)."""
+    value = str(value)
+    if _ENV_PLAIN.fullmatch(value):
+        return value
+    return "'" + value.replace("\\", "\\\\").replace("'", "\\'") + "'"
+
+
+def read_env_values(path) -> dict[str, str]:
+    """KEY -> value from a .env file, parsed the way Sellbird loads it."""
+    import io
+
+    from dotenv import dotenv_values
+    path = Path(path)
+    if not path.exists():
+        return {}
+    values = dotenv_values(stream=io.StringIO(read_user_text(path)))
+    return {k: ("" if v is None else v) for k, v in values.items()}
+
+
+def write_env_file(env_file, updates: dict[str, str]) -> None:
+    """Set keys in .env, keeping every other line (comments, order, other
+    keys) as it was.
+
+    Written to a private temporary file in the same directory and swapped
+    in atomically, so a crash never leaves a half-written .env and the
+    credentials are never readable by other users, even for a moment: the
+    result is owner-only (0600 on POSIX) whether .env existed or not. A
+    symlinked .env is refused rather than replaced or followed. Values are
+    quoted (env_quote) so python-dotenv reads them back unchanged.
+    """
+    env_file = Path(env_file)
+    if env_file.is_symlink():
+        raise OSError(f"{env_file} is a symbolic link; edit it by hand.")
+    if env_file.exists() and not env_file.is_file():
+        raise OSError(f"{env_file} is not a regular file.")
+    lines = (read_user_text(env_file).splitlines()
+             if env_file.exists() else [])
+
+    out, written = [], set()
+    for line in lines:
+        key = _env_key(line)
+        if key in updates:
+            if key in written:
+                continue  # a later duplicate would override the new value
+            out.append(f"{key}={env_quote(updates[key])}")
+            written.add(key)
+        else:
+            out.append(line)
+    out += [f"{k}={env_quote(v)}" for k, v in updates.items() if k not in written]
+
+    fd, tmp = tempfile.mkstemp(prefix=".env.", suffix=".tmp", dir=str(env_file.parent))
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as f:
+            if os.name != "nt":
+                os.fchmod(f.fileno(), stat.S_IRUSR | stat.S_IWUSR)
+            f.write("\n".join(out) + "\n")
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp, env_file)
+    except BaseException:
+        try:
+            os.unlink(tmp)
+        except FileNotFoundError:
+            pass
+        raise
+
+
+def _env_key(line: str) -> str:
+    stripped = line.strip()
+    if not stripped or stripped.startswith("#") or "=" not in stripped:
+        return ""
+    key = stripped.partition("=")[0].strip()
+    if key.startswith("export "):
+        key = key[len("export "):].strip()
+    return key

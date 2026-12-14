@@ -72,14 +72,8 @@ def _ask_yes_no(prompt: str, default: bool = True) -> bool:
 
 def _read_env_file() -> dict[str, str]:
     """The KEY=value pairs already in .env (comments and blank lines skipped)."""
-    existing: dict[str, str] = {}
-    if ENV_FILE.exists():
-        for line in read_user_text(ENV_FILE).splitlines():
-            line = line.strip()
-            if line and not line.startswith("#") and "=" in line:
-                key, _, value = line.partition("=")
-                existing[key.strip()] = value.strip()
-    return existing
+    from sellbird.textio import read_env_values
+    return read_env_values(ENV_FILE)
 
 
 def _config_file() -> Path:
@@ -859,12 +853,13 @@ class SetupWizard:
             if value or key not in merged:
                 merged[key] = value
 
-        lines = [f"{key}={value}" for key, value in merged.items()]
-        ENV_FILE.write_text("\n".join(lines) + "\n", encoding="utf-8")
-        try:
-            ENV_FILE.chmod(0o600)  # credentials — owner read/write only
-        except OSError:
-            pass
+        # Through the dashboard's writer: values quoted so dotenv reads them
+        # back unchanged, other lines (comments) kept, and the file owner-only
+        # from its first byte (write-then-chmod left it readable for a moment).
+        from sellbird.textio import write_env_file
+        changed = {key: str(value) for key, value in merged.items()
+                   if key not in existing or existing[key] != str(value)}
+        write_env_file(ENV_FILE, changed)
         logger.info(f"Wrote {ENV_FILE}")
 
     def _write_config(self):

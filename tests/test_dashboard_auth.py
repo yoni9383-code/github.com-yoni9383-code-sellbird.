@@ -881,3 +881,18 @@ def test_app_js_only_talks_to_the_api_through_authfetch():
     assert "localStorage.setItem('sellbird-dashboard" not in app
     html = (WEB / "index.html").read_text(encoding="utf-8")
     assert "downloadCsv('/api/export/prospects.csv'" in html
+
+
+def test_env_values_with_spaces_hashes_and_quotes_survive_a_save(tmp_path):
+    """An SMTP password like 'pass #word' was written unquoted, and dotenv
+    read everything from ' #' on as a comment."""
+    from sellbird.textio import read_env_values, write_env_file
+    env = tmp_path / ".env"
+    env.write_text("# keep me\nOTHER=1\n", encoding="utf-8")
+    values = {"SMTP_PASSWORD": "pass #word", "IMAP_PASSWORD": "it's \"q\" \\ end",
+              "SMTP_HOST": "smtp.example.com"}
+    write_env_file(env, values)
+    got = read_env_values(env)
+    assert {k: got[k] for k in values} == values
+    assert got["OTHER"] == "1" and "# keep me" in env.read_text(encoding="utf-8")
+    assert "SMTP_HOST=smtp.example.com\n" in env.read_text(encoding="utf-8")

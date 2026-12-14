@@ -172,6 +172,41 @@ def describe(path: str) -> str:
     return path
 
 
+# What a browser pane the agent opened (principal "pane") may never do.
+# The agent mints the pane's sign-in code itself and could redeem it without
+# any browser, so a pane must not be a way around the allowlist above for
+# what gives the agent more reach or spends money: keys and mail servers
+# (a new SMTP_HOST would receive the saved password at the next login),
+# connecting or resuming an inbox, raising its daily cap, or a paid search.
+# The routes that already check dashboard._yours_alone (autopilot, resuming
+# sending, letting the agent back in, wiring agents) stay as they are.
+PANE_DENIED: tuple[tuple[str, str], ...] = (
+    ("POST", r"/api/settings/env"),
+    ("POST", r"/api/trulyinbox/connect"),
+    ("POST", r"/api/inboxes/main/connect"),
+    ("POST", r"/api/inboxes/connect/[^/]+"),
+    ("POST", r"/api/inboxes/[^/]+/resume"),
+    ("POST", r"/api/inboxes/[^/]+/cap"),
+    ("POST", r"/api/discover/run"),
+)
+
+PANE_REFUSED = {
+    "error": "user_only",
+    "message": "Only you can do this, from your own dashboard link, not from a "
+               "browser pane your agent opened.",
+}
+
+_PANE_DENIED = None
+
+
+def pane_may(method: str, path: str) -> bool:
+    global _PANE_DENIED
+    if _PANE_DENIED is None:
+        _PANE_DENIED = _compile(PANE_DENIED)
+    method = "GET" if method.upper() == "HEAD" else method.upper()
+    return not any(m == method and p.fullmatch(path) for m, p in _PANE_DENIED)
+
+
 USER_ONLY = {
     "error": "user_only",
     "message": "Only the user can do this, in the Sellbird dashboard.",
@@ -226,7 +261,10 @@ class AgentPolicy:
         await self._note(scope, 403)
 
     async def __call__(self, scope, receive, send):
-        if scope["type"] != "http" or (scope.get("state") or {}).get("principal") != "agent":
+        principal = (scope.get("state") or {}).get("principal") if scope["type"] == "http" else None
+        if principal == "pane" and not pane_may(scope["method"], scope["path"]):
+            return await self._refuse(scope, send, PANE_REFUSED)
+        if principal != "agent":
             return await self.app(scope, receive, send)
         off = False
         if self.is_off is not None:

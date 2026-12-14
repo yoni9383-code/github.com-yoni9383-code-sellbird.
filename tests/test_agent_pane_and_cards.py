@@ -412,3 +412,23 @@ def test_the_setup_line_reads_as_one_sentence(client):  # noqa: F811
     if item:
         parts = item["detail"].split(", ")
         assert all(p[:1].islower() for p in parts[1:]), item["detail"]
+
+
+def test_a_pane_cannot_change_keys_connect_inboxes_or_spend(client, agent):  # noqa: F811
+    """The agent makes the pane's code itself, so a pane must not reach what
+    the agent's own token can't: keys and mail servers, inboxes, a paid search."""
+    h = _pane_headers(agent)
+    with _browser() as http:
+        for path, body in (("/api/settings/env", {"SMTP_HOST": "smtp.example.net"}),
+                           ("/api/trulyinbox/connect", {"key": "x"}),
+                           ("/api/inboxes/main/connect", {}),
+                           ("/api/inboxes/connect/smtp", {}),
+                           ("/api/inboxes/main/resume", {}),
+                           ("/api/inboxes/main/cap", {"cap": 500}),
+                           ("/api/discover/run", {})):
+            got = http.post(path, json=body, headers=h)
+            assert got.status_code == 403, path
+            assert got.json()["error"] == "user_only"
+        # Everyday work in the pane still goes through.
+        assert http.get("/api/settings", headers=h).status_code == 200
+        assert http.post("/api/sending/pause", headers=h).status_code == 200
