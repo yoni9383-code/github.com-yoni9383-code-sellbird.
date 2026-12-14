@@ -49,6 +49,15 @@ Puis :
 
 ## Qui Sellbird trouve
 
+**Où.** Les beaux quartiers de Paris (1er au 8e, 16e, 17e) et les communes
+haut de gamme d'Île-de-France : Neuilly, Levallois, Boulogne, Saint-Cloud,
+Garches, Vaucresson, Marnes-la-Coquette, Sèvres, Ville-d'Avray, Meudon,
+Rueil-Malmaison, Sceaux, Versailles, Le Chesnay, Saint-Germain-en-Laye,
+Le Vésinet, Chatou, Croissy, Maisons-Laffitte, Louveciennes, Bougival,
+Vincennes, Saint-Mandé, Nogent, Le Perreux, Saint-Maur, Enghien,
+Montmorency, Fontainebleau. Puis Israël (voir plus bas). Chaque zone est un
+cercle dans `icp.geo_coordinates` ; ajoutez-en ou retirez-en librement.
+
 Sur la source gratuite (OpenStreetMap), sans compte ni clé :
 
 | Recherche (`icp.industries`) | Ce que la carte renvoie |

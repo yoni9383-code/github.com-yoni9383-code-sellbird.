@@ -15,6 +15,10 @@ minor versions can still change behaviour.
   estate agents, hotels, concierge services): config, French email rules and
   the signals to confirm. Your own files are never replaced without
   `--force`, which keeps a dated copy. Guide: docs/renovation-haut-de-gamme.md.
+- **The renovation preset covers upscale Paris and Ile-de-France**: 24
+  areas (central and western arrondissements, Neuilly, Saint-Cloud,
+  Versailles, Saint-Germain-en-Laye, Le Vesinet, Vincennes and others), each
+  a small circle, plus Israel. Radii can be decimals.
 - **OpenStreetMap finds renovation prescribers**, in French or English:
   interior designers, architects, estate agents, 4 and 5 star hotels,
   property managers, wealth advisers, notaries, kitchen and bathroom

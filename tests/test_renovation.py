@@ -2,6 +2,8 @@
 their sites for free signals, and handing what's true to the Writer.
 Every business, name and domain here is made up."""
 
+from pathlib import Path
+
 import pytest
 
 from sellbird.collectors import discover as D
@@ -249,3 +251,16 @@ def test_french_ai_tells_are_caught():
     good = ("Bonjour Claire,\n\nVotre agence propose deux appartements à rénover. "
             "Voulez-vous que je chiffre les travaux ?")
     assert style_problems("vos biens à rénover", good, step=1, shape=False) == []
+
+
+def test_the_preset_covers_upscale_paris_and_israel():
+    import yaml
+    from sellbird.collectors.discover import area_of
+    from sellbird.send_window import zone_for
+    path = Path(__file__).resolve().parent.parent / "presets/renovation-haut-de-gamme/config.yaml"
+    icp = yaml.safe_load(path.read_text(encoding="utf-8"))["icp"]
+    assert set(icp["geography"]) == set(icp["geo_coordinates"])
+    assert all(area_of(icp["geo_coordinates"][place])[0] for place in icp["geography"])
+    french = [p for p in icp["geography"] if p.endswith(", France")]
+    assert len(french) >= 20 and {zone_for(p) for p in french} == {"Europe/Paris"}
+    assert any(p.startswith("Neuilly") for p in french)
